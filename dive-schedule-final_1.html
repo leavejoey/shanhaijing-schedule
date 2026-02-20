@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>山海鲸潜水课程表系统</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+header {
+  background: linear-gradient(135deg, #0d3b6e, #1a5276);
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 2px solid #1e40af44;
+}
+header h1 { font-size: 1.4rem; color: #7dd3fc; }
+header p { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
+
+/* Setup banner */
+.setup-banner {
+  background: #1c1a06; border-bottom: 1px solid #ca8a0444;
+  padding: 10px 28px; font-size: 0.82rem; color: #fbbf24;
+  display: flex; align-items: center; gap: 8px;
+}
+.setup-banner a { color: #fde68a; }
+
+.layout { display: flex; min-height: calc(100vh - 70px); }
+
+.sidebar {
+  width: 210px; background: #0d1f3c;
+  border-right: 1px solid #1e3a5f; padding: 16px 0; flex-shrink: 0;
+}
+.sidebar-section { padding: 8px 16px; margin-bottom: 4px; }
+.sidebar-section h4 { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.nav-btn {
+  display: block; width: 100%; text-align: left;
+  padding: 9px 16px; background: none; border: none;
+  color: #94a3b8; cursor: pointer; border-radius: 6px;
+  font-size: 0.88rem; transition: all 0.15s;
+}
+.nav-btn:hover, .nav-btn.active { background: #1e3f6a; color: #7dd3fc; }
+
+.main { flex: 1; padding: 24px; overflow-y: auto; }
+
+.card {
+  background: #0d2540; border: 1px solid #1e3f6a;
+  border-radius: 12px; padding: 20px; margin-bottom: 20px;
+}
+.card h3 { color: #7dd3fc; font-size: 1rem; margin-bottom: 14px; }
+
+.week-header { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+.week-nav { display: flex; gap: 8px; align-items: center; }
+.btn { padding: 7px 16px; border-radius: 8px; border: 1px solid #1e3f6a; background: transparent; color: #7dd3fc; cursor: pointer; font-size: 0.85rem; transition: all 0.15s; }
+.btn:hover { background: #1e3f6a; }
+.btn.primary { background: #1e90ff; border-color: #1e90ff; color: white; }
+.btn.primary:hover { background: #1a7ddc; }
+.btn.danger { background: #7f1d1d44; border-color: #ef444444; color: #f87171; }
+.btn.danger:hover { background: #7f1d1d; }
+.week-label { color: #94a3b8; font-size: 0.85rem; min-width: 120px; text-align: center; }
+
+.schedule-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.schedule-table th {
+  padding: 10px 8px; text-align: center;
+  background: #0a1f3c; color: #7dd3fc;
+  border: 1px solid #1e3a5f; font-weight: 600;
+}
+.schedule-table td { padding: 4px; border: 1px solid #1e3a5f; vertical-align: top; width: 14.28%; }
+.time-col { color: #64748b; font-size: 0.78rem; text-align: right; padding-right: 8px; white-space: nowrap; background: #0a1f3c; width: 60px; }
+
+.slot { min-height: 52px; border-radius: 6px; padding: 5px 7px; cursor: pointer; border: 1px dashed #1e3a5f; transition: all 0.15s; position: relative; }
+.slot:hover { border-color: #3b82f6; background: #0d2040; }
+.slot.has-class { border-style: solid; }
+.slot .class-name { font-weight: 600; font-size: 0.8rem; }
+.slot .class-meta { font-size: 0.72rem; opacity: 0.8; margin-top: 2px; }
+.slot .del-btn { position: absolute; top: 3px; right: 3px; background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.7rem; opacity: 0; transition: opacity 0.15s; }
+.slot:hover .del-btn { opacity: 1; }
+.slot.empty-hint { display: flex; align-items: center; justify-content: center; color: #2a4a6a; font-size: 1.2rem; }
+
+.coach-张怡 { background: #0c2a4a; border-color: #3b82f6 !important; }
+.coach-杨浩翔 { background: #0c2a1a; border-color: #10b981 !important; }
+.coach-老崔 { background: #2a1a0a; border-color: #f59e0b !important; }
+.coach-薛凯 { background: #1a0c2a; border-color: #a78bfa !important; }
+
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: #94a3b8; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group label { font-size: 0.8rem; color: #94a3b8; }
+.form-group select, .form-group input, .form-group textarea {
+  background: #0a1828; border: 1px solid #1e3a5f;
+  color: #e2e8f0; border-radius: 8px; padding: 9px 12px;
+  font-size: 0.87rem; outline: none; width: 100%;
+}
+.form-group select:focus, .form-group input:focus { border-color: #3b82f6; }
+.form-group.full { grid-column: 1 / -1; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.stat-card { background: #0a1f3a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 14px; text-align: center; }
+.stat-card .num { font-size: 2rem; font-weight: 700; color: #7dd3fc; }
+.stat-card .label { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
+
+.modal-overlay { display: none; position: fixed; inset: 0; background: #00000088; z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: #0d2540; border: 1px solid #1e3f6a; border-radius: 16px; padding: 24px; width: 480px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+.modal h3 { color: #7dd3fc; margin-bottom: 18px; font-size: 1.05rem; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+.class-list { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+.class-list th { padding: 10px 12px; background: #0a1f3c; color: #7dd3fc; text-align: left; border-bottom: 1px solid #1e3a5f; }
+.class-list td { padding: 10px 12px; border-bottom: 1px solid #1e2a3f; }
+.class-list tr:hover td { background: #0d2a4a; }
+
+.badge { padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; display: inline-block; }
+.tag-奥体中心 { background: #1e3a6e; color: #7dd3fc; }
+.tag-兰大游泳馆 { background: #1a3a2a; color: #6ee7b7; }
+.tag-海德堡海洋馆 { background: #2a1a4a; color: #c4b5fd; }
+
+.page { display: none; }
+.page.active { display: block; }
+.empty-state { text-align: center; padding: 40px; color: #4a6080; }
+.empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+.conflict { background: #4a1c1c44; border: 1px solid #ef444466; border-radius: 8px; padding: 10px 14px; color: #f87171; font-size: 0.83rem; margin-bottom: 12px; display: none; }
+
+/* Auth */
+.auth-overlay { position: fixed; inset: 0; background: #000000bb; z-index: 200; display: flex; align-items: center; justify-content: center; }
+.auth-box { background: #0d2540; border: 1px solid #1e3f6a; border-radius: 16px; padding: 32px; width: 360px; max-width: 95vw; text-align: center; }
+.auth-box .logo { font-size: 2.8rem; margin-bottom: 10px; }
+.auth-box h2 { color: #7dd3fc; font-size: 1.15rem; margin-bottom: 6px; }
+.auth-box .sub { color: #64748b; font-size: 0.8rem; margin-bottom: 24px; }
+.auth-tabs { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid #1e3a5f; margin-bottom: 20px; }
+.auth-tab { flex: 1; padding: 9px; background: none; border: none; color: #64748b; cursor: pointer; font-size: 0.85rem; transition: all 0.15s; }
+.auth-tab.active { background: #1e3f6a; color: #7dd3fc; }
+.auth-input { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid #1e3a5f; background: #0a1828; color: #e2e8f0; font-size: 0.95rem; margin-bottom: 10px; outline: none; }
+.auth-input:focus { border-color: #3b82f6; }
+.auth-error { color: #f87171; font-size: 0.8rem; margin-bottom: 10px; min-height: 18px; }
+.auth-loading { color: #7dd3fc; font-size: 0.82rem; margin-bottom: 10px; display: none; }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: #334155; font-size: 0.75rem; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: #1e3a5f; }
+.auth-skip { color: #4a6080; font-size: 0.78rem; margin-top: 14px; cursor: pointer; text-decoration: underline; }
+.auth-skip:hover { color: #7dd3fc; }
+
+.admin-badge { display: flex; align-items: center; gap: 6px; background: #0c2a1a; border: 1px solid #10b98144; border-radius: 20px; padding: 5px 14px; color: #34d399; font-size: 0.78rem; cursor: pointer; margin-left: auto; white-space: nowrap; }
+.viewer-badge { display: flex; align-items: center; gap: 6px; background: #0a1828; border: 1px solid #1e3a5f; border-radius: 20px; padding: 5px 14px; color: #64748b; font-size: 0.78rem; cursor: pointer; margin-left: auto; white-space: nowrap; }
+
+.loading-screen { position: fixed; inset: 0; background: #0f172a; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.loading-screen .spinner { width: 40px; height: 40px; border: 3px solid #1e3a5f; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-screen p { color: #64748b; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div class="loading-screen" id="loadingScreen">
+  <div style="font-size:3rem">🤿</div>
+  <div class="spinner"></div>
+  <p>正在连接云端数据库...</p>
+</div>
+
+<!-- Auth Modal -->
+<div class="auth-overlay" id="authOverlay" style="display:none">
+  <div class="auth-box">
+    <div class="logo">🐋</div>
+    <h2>山海鲸潜水课程表</h2>
+    <div class="sub">请登录或以访客身份查看</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">管理员登录</button>
+      <button class="auth-tab" onclick="switchTab('register')">注册新账号</button>
+    </div>
+
+    <div id="loginForm">
+      <input class="auth-input" type="email" id="loginEmail" placeholder="邮箱地址">
+      <input class="auth-input" type="password" id="loginPwd" placeholder="密码" onkeydown="if(event.key==='Enter')doLogin()">
+      <div class="auth-error" id="loginError"></div>
+      <div class="auth-loading" id="loginLoading">⏳ 正在验证...</div>
+      <button class="btn primary" style="width:100%" onclick="doLogin()">登录</button>
+    </div>
+
+    <div id="registerForm" style="display:none">
+      <input class="auth-input" type="email" id="regEmail" placeholder="邮箱地址">
+      <input class="auth-input" type="password" id="regPwd" placeholder="密码（至少6位）">
+      <input class="auth-input" type="password" id="regPwd2" placeholder="确认密码" onkeydown="if(event.key==='Enter')doRegister()">
+      <div class="auth-error" id="registerError"></div>
+      <div class="auth-loading" id="registerLoading">⏳ 正在注册...</div>
+      <button class="btn primary" style="width:100%" onclick="doRegister()">注册</button>
+    </div>
+
+    <div class="auth-divider">或</div>
+    <button class="btn" style="width:100%" onclick="skipAuth()">👁 以访客身份查看（只读）</button>
+  </div>
+</div>
+
+<!-- Setup Banner (shown when Firebase not configured) -->
+<div class="setup-banner" id="setupBanner" style="display:none">
+  ⚠️ 尚未配置 Firebase，数据仅保存在本机。
+  <a href="#" onclick="showSetupGuide()">点击查看配置教程</a>
+</div>
+
+<header>
+  <div style="font-size:2rem">🤿</div>
+  <div>
+    <h1>山海鲸潜水课程表系统</h1>
+    <p>专业潜水教学管理平台</p>
+  </div>
+  <div id="authBadge"></div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <h4>功能</h4>
+      <button class="nav-btn active" onclick="showPage('schedule', this)">📅 周课表</button>
+      <button class="nav-btn" onclick="showPage('classList', this)">📋 课程列表</button>
+      <button class="nav-btn" onclick="showPage('stats', this)">📊 统计</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- 周课表 -->
+    <div id="page-schedule" class="page active">
+      <div class="card">
+        <div class="week-header">
+          <div class="week-nav">
+            <button class="btn" onclick="changeWeek(-1)">◀ 上周</button>
+            <span class="week-label" id="weekLabel"></span>
+            <button class="btn" onclick="changeWeek(1)">下周 ▶</button>
+          </div>
+          <button class="btn primary" id="addBtn" onclick="requireAdmin(openAddModal)" style="display:none">＋ 添加课程</button>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>张怡</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>杨浩翔</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>老崔</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>薛凯</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="schedule-table">
+            <thead>
+              <tr>
+                <th class="time-col">时间</th>
+                <th id="th-0"></th><th id="th-1"></th><th id="th-2"></th>
+                <th id="th-3"></th><th id="th-4"></th><th id="th-5"></th><th id="th-6"></th>
+              </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 课程列表 -->
+    <div id="page-classList" class="page">
+      <div class="card">
+        <h3>📋 所有课程</h3>
+        <div id="classListContent"></div>
+      </div>
+    </div>
+
+    <!-- 统计 -->
+    <div id="page-stats" class="page">
+      <div class="card">
+        <h3>📊 本周统计</h3>
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+      <div class="card">
+        <h3>👨‍🏫 教练课时分布</h3>
+        <div id="coachStats"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Add Class Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>＋ 添加课程</h3>
+    <div class="conflict" id="conflictMsg"></div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>教练 *</label>
+        <select id="f-coach">
+          <option value="">请选择</option>
+          <option>张怡</option><option>杨浩翔</option><option>老崔</option><option>薛凯</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>场地 *</label>
+        <select id="f-venue">
+          <option value="">请选择</option>
+          <option>奥体中心</option><option>兰大游泳馆</option><option>海德堡海洋馆</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>课程类型 *</label>
+        <select id="f-type">
+          <option value="">请选择</option>
+          <option>体验课</option><option>OW开放水域课</option><option>AOW进阶课</option>
+          <option>救援课</option><option>自由潜课程</option><option>私教课</option><option>美人鱼课程</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>日期 *</label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="form-group">
+        <label>开始时间 *</label>
+        <select id="f-start">
+          <option value="">请选择</option>
+          <option>08:00</option><option>09:00</option><option>10:00</option><option>11:00</option>
+          <option>13:00</option><option>14:00</option><option>15:00</option><option>16:00</option>
+          <option>17:00</option><option>18:00</option><option>19:00</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>结束时间 *</label>
+        <select id="f-end">
+          <option value="">请选择</option>
+          <option>09:00</option><option>10:00</option><option>11:00</option><option>12:00</option>
+          <option>14:00</option><option>15:00</option><option>16:00</option><option>17:00</option>
+          <option>18:00</option><option>19:00</option><option>20:00</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>学员姓名（多人用逗号分隔）</label>
+        <input type="text" id="f-students" placeholder="如：张三, 李四, 王五">
+      </div>
+      <div class="form-group full">
+        <label>备注</label>
+        <textarea id="f-note" rows="2" style="resize:vertical" placeholder="特殊要求、注意事项..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn primary" onclick="addClass()">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Setup Guide Modal -->
+<div class="modal-overlay" id="setupModal">
+  <div class="modal" style="max-width:560px">
+    <h3>🔧 Firebase 配置教程</h3>
+    <div style="font-size:0.85rem;line-height:1.9;color:#cbd5e1">
+      <p style="margin-bottom:12px">按以下步骤配置，完成后课表数据将永久保存在云端，所有人可以实时同步查看。</p>
+      <ol style="margin-left:18px;color:#94a3b8">
+        <li>打开 <strong style="color:#7dd3fc">https://firebase.google.com</strong>，用 Google 账号登录</li>
+        <li>点击「Add project」，输入项目名称（如 shanhaijing）</li>
+        <li>进入项目后，点击左侧「Firestore Database」→「Create database」→ 选择 test mode</li>
+        <li>点击左侧齿轮⚙️「Project settings」，往下找「Your apps」→ 点击网页图标 &lt;/&gt;</li>
+        <li>注册应用后，复制 firebaseConfig 里的内容</li>
+        <li>回到这个 HTML 文件，找到下面的位置，把你的配置粘贴进去：</li>
+      </ol>
+      <div style="background:#0a1828;border-radius:8px;padding:14px;margin:14px 0;font-family:monospace;font-size:0.78rem;color:#7dd3fc;line-height:1.8;border:1px solid #1e3a5f">
+        const firebaseConfig = {<br>
+        &nbsp;&nbsp;apiKey: "<strong style="color:#fbbf24">在这里填写你的 apiKey</strong>",<br>
+        &nbsp;&nbsp;authDomain: "<strong style="color:#fbbf24">你的 authDomain</strong>",<br>
+        &nbsp;&nbsp;projectId: "<strong style="color:#fbbf24">你的 projectId</strong>",<br>
+        &nbsp;&nbsp;storageBucket: "<strong style="color:#fbbf24">你的 storageBucket</strong>",<br>
+        &nbsp;&nbsp;messagingSenderId: "<strong style="color:#fbbf24">你的 messagingSenderId</strong>",<br>
+        &nbsp;&nbsp;appId: "<strong style="color:#fbbf24">你的 appId</strong>"<br>
+        };
+      </div>
+      <p style="color:#94a3b8">配置完成后，用同一个 Google 邮箱在 Firebase 中开启 Authentication → Email/Password，然后注册你的管理员账号即可。</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn primary" onclick="document.getElementById('setupModal').classList.remove('show')">明白了</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ============================================================
+// 🔧 在这里填入你的 Firebase 配置
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyCutWpI-ZRXnrhnboPcmMM6BOJuMs4T69k",
+  authDomain: "shanhaijing-2e272.firebaseapp.com",
+  projectId: "shanhaijing-2e272",
+  storageBucket: "shanhaijing-2e272.firebasestorage.app",
+  messagingSenderId: "1061606147283",
+  appId: "1:1061606147283:web:93551cabb383a5339c4026",
+  measurementId: "G-KX8VGJ980H"
+};
+// ============================================================
+
+const COACHES = ['张怡','杨浩翔','老崔','薛凯'];
+const VENUES = ['奥体中心','兰大游泳馆','海德堡海洋馆'];
+const DAYS = ['周一','周二','周三','周四','周五','周六','周日'];
+const TIME_SLOTS = ['08:00','09:00','10:00','11:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
+const COACH_COLORS = { '张怡':'#3b82f6','杨浩翔':'#10b981','老崔':'#f59e0b','薛凯':'#a78bfa' };
+
+let app, auth, db;
+let classes = [];
+let currentWeekOffset = 0;
+let isAdmin = false;
+let firebaseReady = false;
+
+// Check if Firebase is configured
+const isConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey.length > 0;
+
+if (isConfigured) {
+  try {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    firebaseReady = true;
+
+    // Listen to auth state
+    onAuthStateChanged(auth, (user) => {
+      document.getElementById('loadingScreen').style.display = 'none';
+      if (user) {
+        isAdmin = true;
+        document.getElementById('authOverlay').style.display = 'none';
+        updateAuthUI();
+        listenToClasses();
+      } else {
+        // Show auth screen
+        document.getElementById('authOverlay').style.display = 'flex';
+      }
+    });
+
+    // Listen to classes in Firestore
+    function listenToClasses() {
+      const q = query(collection(db, 'classes'), orderBy('date'));
+      onSnapshot(q, (snapshot) => {
+        classes = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderSchedule();
+      });
+    }
+
+  } catch(e) {
+    console.error('Firebase init error:', e);
+    fallbackToLocal();
+  }
+} else {
+  fallbackToLocal();
+}
+
+function fallbackToLocal() {
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('setupBanner').style.display = 'flex';
+  classes = JSON.parse(localStorage.getItem('diveClasses') || '[]');
+  // show auth with just guest option
+  document.getElementById('authOverlay').style.display = 'flex';
+}
+
+// Auth functions
+window.switchTab = (tab) => {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+};
+
+window.doLogin = async () => {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pwd = document.getElementById('loginPwd').value;
+  const errEl = document.getElementById('loginError');
+  const loadEl = document.getElementById('loginLoading');
+  errEl.textContent = '';
+  if (!email || !pwd) { errEl.textContent = '请填写邮箱和密码'; return; }
+  if (!firebaseReady) { errEl.textContent = '尚未配置 Firebase，请先完成配置'; return; }
+  loadEl.style.display = 'block';
+  try {
+    await signInWithEmailAndPassword(auth, email, pwd);
+    // onAuthStateChanged will handle the rest
+  } catch(e) {
+    loadEl.style.display = 'none';
+    const msgs = { 'auth/user-not-found':'账号不存在', 'auth/wrong-password':'密码错误', 'auth/invalid-email':'邮箱格式错误', 'auth/invalid-credential':'邮箱或密码错误' };
+    errEl.textContent = msgs[e.code] || '登录失败，请重试';
+  }
+};
+
+window.doRegister = async () => {
+  const email = document.getElementById('regEmail').value.trim();
+  const pwd = document.getElementById('regPwd').value;
+  const pwd2 = document.getElementById('regPwd2').value;
+  const errEl = document.getElementById('registerError');
+  const loadEl = document.getElementById('registerLoading');
+  errEl.textContent = '';
+  if (!email || !pwd) { errEl.textContent = '请填写邮箱和密码'; return; }
+  if (pwd !== pwd2) { errEl.textContent = '两次密码不一致'; return; }
+  if (pwd.length < 6) { errEl.textContent = '密码至少6位'; return; }
+  if (!firebaseReady) { errEl.textContent = '尚未配置 Firebase'; return; }
+  loadEl.style.display = 'block';
+  try {
+    await createUserWithEmailAndPassword(auth, email, pwd);
+  } catch(e) {
+    loadEl.style.display = 'none';
+    const msgs = { 'auth/email-already-in-use':'该邮箱已注册', 'auth/invalid-email':'邮箱格式错误', 'auth/weak-password':'密码强度不足' };
+    errEl.textContent = msgs[e.code] || '注册失败';
+  }
+};
+
+window.skipAuth = () => {
+  isAdmin = false;
+  document.getElementById('authOverlay').style.display = 'none';
+  updateAuthUI();
+  if (!firebaseReady) {
+    renderSchedule();
+  } else {
+    // Still listen to classes as guest
+    const q = query(collection(db, 'classes'), orderBy('date'));
+    onSnapshot(q, (snapshot) => {
+      classes = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderSchedule();
+    });
+  }
+};
+
+window.logout = async () => {
+  if (!confirm('确认退出管理员？')) return;
+  if (firebaseReady) await signOut(auth);
+  isAdmin = false;
+  updateAuthUI();
+  renderSchedule();
+  document.getElementById('authOverlay').style.display = 'flex';
+};
+
+window.loginPrompt = () => {
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPwd').value = '';
+  document.getElementById('loginError').textContent = '';
+  document.getElementById('authOverlay').style.display = 'flex';
+};
+
+function updateAuthUI() {
+  const badge = document.getElementById('authBadge');
+  const addBtn = document.getElementById('addBtn');
+  if (isAdmin) {
+    badge.innerHTML = '<div class="admin-badge" onclick="logout()">🔑 管理员 · 退出</div>';
+    if (addBtn) addBtn.style.display = '';
+  } else {
+    badge.innerHTML = '<div class="viewer-badge" onclick="loginPrompt()">👁 访客 · 点击登录</div>';
+    if (addBtn) addBtn.style.display = 'none';
+  }
+}
+
+window.requireAdmin = (fn) => {
+  if (!isAdmin) { loginPrompt(); return; }
+  fn();
+};
+
+// Schedule
+window.changeWeek = (dir) => { currentWeekOffset += dir; renderSchedule(); };
+
+function getWeekDates(offset = 0) {
+  const today = new Date();
+  const day = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1) + offset * 7);
+  return Array.from({length: 7}, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+}
+
+function formatDate(d) { return d.toISOString().split('T')[0]; }
+
+function renderSchedule() {
+  const dates = getWeekDates(currentWeekOffset);
+  document.getElementById('weekLabel').textContent =
+    `${dates[0].getMonth()+1}/${dates[0].getDate()} - ${dates[6].getMonth()+1}/${dates[6].getDate()}`;
+  DAYS.forEach((d, i) => {
+    const th = document.getElementById(`th-${i}`);
+    th.textContent = `${d}\n${dates[i].getMonth()+1}/${dates[i].getDate()}`;
+    th.style.whiteSpace = 'pre';
+  });
+  const body = document.getElementById('scheduleBody');
+  body.innerHTML = '';
+  TIME_SLOTS.forEach(time => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="time-col">${time}</td>`;
+    dates.forEach(date => {
+      const dateStr = formatDate(date);
+      const cls = classes.find(c => c.date === dateStr && c.start === time);
+      const td = document.createElement('td');
+      if (cls) {
+        const color = COACH_COLORS[cls.coach] || '#64748b';
+        td.innerHTML = `<div class="slot has-class coach-${cls.coach}" style="border-color:${color}">
+          ${isAdmin ? `<button class="del-btn" onclick="requireAdmin(()=>deleteClass('${cls.id}'))">✕</button>` : ''}
+          <div class="class-name" style="color:${color}">${cls.type}</div>
+          <div class="class-meta">${cls.coach} · ${cls.start}-${cls.end}</div>
+          <div class="class-meta">${cls.venue}</div>
+          ${cls.students ? `<div class="class-meta">👥 ${cls.students}</div>` : ''}
+        </div>`;
+      } else if (isAdmin) {
+        td.innerHTML = `<div class="slot empty-hint" onclick="openAddModalWith('${dateStr}','${time}')">+</div>`;
+      } else {
+        td.innerHTML = `<div class="slot empty-hint" style="cursor:default;color:#1a2a3a">—</div>`;
+      }
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  renderClassList();
+  renderStats();
+}
+
+window.openAddModal = () => {
+  document.getElementById('f-date').value = formatDate(new Date());
+  document.getElementById('conflictMsg').style.display = 'none';
+  document.getElementById('modalOverlay').classList.add('show');
+};
+
+window.openAddModalWith = (date, time) => {
+  document.getElementById('f-date').value = date;
+  document.getElementById('f-start').value = time;
+  document.getElementById('conflictMsg').style.display = 'none';
+  document.getElementById('modalOverlay').classList.add('show');
+};
+
+window.closeModal = () => {
+  document.getElementById('modalOverlay').classList.remove('show');
+  ['f-coach','f-venue','f-type','f-date','f-start','f-end','f-students','f-note'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+};
+
+window.addClass = async () => {
+  const coach = document.getElementById('f-coach').value;
+  const venue = document.getElementById('f-venue').value;
+  const type = document.getElementById('f-type').value;
+  const date = document.getElementById('f-date').value;
+  const start = document.getElementById('f-start').value;
+  const end = document.getElementById('f-end').value;
+  const students = document.getElementById('f-students').value;
+  const note = document.getElementById('f-note').value;
+  if (!coach || !venue || !type || !date || !start || !end) {
+    alert('请填写所有必填项（带 * 的字段）'); return;
+  }
+  const conflict = classes.find(c => c.date === date && c.coach === coach && c.start === start);
+  if (conflict) {
+    const msg = document.getElementById('conflictMsg');
+    msg.textContent = `⚠️ 冲突：${coach} 在 ${date} ${start} 已有课程（${conflict.type} @ ${conflict.venue}）`;
+    msg.style.display = 'block'; return;
+  }
+  const dayClasses = classes.filter(c => c.date === date && c.coach === coach);
+  if (dayClasses.length >= 3) {
+    const msg = document.getElementById('conflictMsg');
+    msg.textContent = `⚠️ ${coach} 当天已排满3节课`;
+    msg.style.display = 'block'; return;
+  }
+  const newClass = { coach, venue, type, date, start, end, students, note, createdAt: new Date().toISOString() };
+  if (firebaseReady && isAdmin) {
+    await addDoc(collection(db, 'classes'), newClass);
+  } else {
+    classes.push({ id: Date.now().toString(), ...newClass });
+    localStorage.setItem('diveClasses', JSON.stringify(classes));
+    renderSchedule();
+  }
+  closeModal();
+};
+
+window.deleteClass = async (id) => {
+  if (!confirm('确认删除这节课？')) return;
+  if (firebaseReady) {
+    await deleteDoc(doc(db, 'classes', id));
+  } else {
+    classes = classes.filter(c => c.id !== id);
+    localStorage.setItem('diveClasses', JSON.stringify(classes));
+    renderSchedule();
+  }
+};
+
+function renderClassList() {
+  const container = document.getElementById('classListContent');
+  const sorted = [...classes].sort((a,b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  if (sorted.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📭</div><div>暂无课程</div></div>`;
+    return;
+  }
+  container.innerHTML = `<table class="class-list">
+    <thead><tr><th>日期</th><th>时间</th><th>课程</th><th>教练</th><th>场地</th><th>学员</th><th>备注</th>${isAdmin?'<th></th>':''}</tr></thead>
+    <tbody>${sorted.map(c => `<tr>
+      <td>${c.date}</td><td>${c.start}-${c.end}</td><td>${c.type}</td>
+      <td><span style="color:${COACH_COLORS[c.coach]||'#94a3b8'}">${c.coach}</span></td>
+      <td><span class="badge tag-${c.venue}">${c.venue}</span></td>
+      <td>${c.students||'-'}</td>
+      <td style="color:#64748b;font-size:0.78rem">${c.note||'-'}</td>
+      ${isAdmin?`<td><button class="btn danger" style="padding:4px 10px;font-size:0.75rem" onclick="requireAdmin(()=>deleteClass('${c.id}'))">删除</button></td>`:''}
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderStats() {
+  const dates = getWeekDates(currentWeekOffset);
+  const weekDates = dates.map(d => formatDate(d));
+  const weekClasses = classes.filter(c => weekDates.includes(c.date));
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="num">${weekClasses.length}</div><div class="label">本周课程</div></div>
+    <div class="stat-card"><div class="num">${classes.length}</div><div class="label">全部课程</div></div>
+    ${VENUES.map(v=>`<div class="stat-card"><div class="num">${weekClasses.filter(c=>c.venue===v).length}</div><div class="label">${v}</div></div>`).join('')}`;
+  document.getElementById('coachStats').innerHTML = COACHES.map(coach => {
+    const total = weekClasses.filter(c=>c.coach===coach).length;
+    const color = COACH_COLORS[coach];
+    return `<div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+        <span style="color:${color};font-weight:600">${coach}</span>
+        <span style="color:#94a3b8;font-size:0.82rem">${total} 节课</span>
+      </div>
+      <div style="background:#0a1828;border-radius:6px;height:8px;">
+        <div style="width:${Math.min(total/3*100,100)}%;background:${color};border-radius:6px;height:100%;transition:width 0.4s"></div>
+      </div>
+      <div style="font-size:0.72rem;color:#4a6080;margin-top:3px;">每日上限3节</div>
+    </div>`;
+  }).join('');
+}
+
+window.showPage = (id, btn) => {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`page-${id}`).classList.add('active');
+  if (btn) btn.classList.add('active');
+};
+
+window.showSetupGuide = () => {
+  document.getElementById('setupModal').classList.add('show');
+};
+</script>
+</body>
+</html>
